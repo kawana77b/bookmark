@@ -4,7 +4,7 @@ build:
 	@go build -o ./dist/
 
 build-r:
-	@goreleaser release --snapshot --rm-dist
+	@goreleaser release --snapshot --clean
 
 install:
 	@go install -ldflags="-s -w -extldflags=-static -X main.Version=$(VERSION)"
