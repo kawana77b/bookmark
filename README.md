@@ -90,8 +90,12 @@ The repository includes a [Dev Container](https://containers.dev/) with Rust, [j
 Open the repository in VS Code and run **Dev Containers: Reopen in Container**.
 
 ```bash
+just fmt     # format the code
+just lint    # check the formatting and run the linter
 just test    # run the linter and the tests
 just build   # build the binary for this machine into ./target/release
+just run     # run the debug build, e.g. `just run status`
+just clean   # remove the build output
 just credits # regenerate CREDITS
 ```
 

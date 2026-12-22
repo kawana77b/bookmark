@@ -8,15 +8,30 @@ default:
 build:
     cargo build --release --locked
 
+# Run the debug build with the given arguments, e.g. `just run init bash`
+run *args:
+    @cargo run --quiet --locked -- {{ args }}
+
 # Install the binary for this machine
 install:
     cargo install --locked --path .
 
-# Run the linter and the tests
-test:
+# Format the code
+fmt:
+    cargo fmt
+
+# Check the formatting and run the linter
+lint:
     cargo fmt --check
     cargo clippy --locked --all-targets -- -D warnings
+
+# Run the linter and the tests
+test: lint
     cargo test --locked
+
+# Remove the build output
+clean:
+    cargo clean
 
 # Regenerate CREDITS
 credits:
