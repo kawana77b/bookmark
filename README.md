@@ -37,7 +37,7 @@ bookmark refresh
 
 ## Install & Setup
 
-Currently binaries are released for **Windows (amd64) and Linux (amd64, arm64)**.
+Currently binaries are released for **Windows (amd64), Linux (amd64, arm64) and macOS (arm64)**.
 
 Binaries for each platform are available from the [release page](https://github.com/kawana77b/bookmark/releases).  
 Place the executable in your shell's `$PATH`ed directory.
@@ -76,6 +76,7 @@ This tool uses a SQLite database. The database is created in the `bookmark` dire
 
 - `%LocalAppData%` (Windows)
 - `$HOME/.cache` (Linux)
+- `$HOME/Library/Caches` (macOS)
 
 The location of the path can be checked with `bookmark status`
 
@@ -85,17 +86,17 @@ The location of the path can be checked with `bookmark status`
 
 This tool is written in Rust. The bundled SQLite is compiled from source, so a C compiler is also required.
 
-The repository includes a [Dev Container](https://containers.dev/) with Rust, GoReleaser, cargo-about, peco and the cross compilers.  
+The repository includes a [Dev Container](https://containers.dev/) with Rust, [just](https://github.com/casey/just), cargo-about and peco.  
 Open the repository in VS Code and run **Dev Containers: Reopen in Container**.
 
 ```bash
-make test    # run the linter and the tests
-make build   # build the binary into ./target/release
-make build-r # build the release archives for all platforms locally
-make credits # regenerate CREDITS
+just test    # run the linter and the tests
+just build   # build the binary for this machine into ./target/release
+just credits # regenerate CREDITS
 ```
 
-To release, update `version` in `Cargo.toml`, merge it into `main` and run `make release`.
+To release, update `version` in `Cargo.toml`, merge it into `main` and run `just release`.  
+This pushes the tag, and GitHub Actions builds the binaries for all platforms and creates a draft release.
 
 ## Lisence
 
