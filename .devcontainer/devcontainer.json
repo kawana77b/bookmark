@@ -1,0 +1,15 @@
+{
+  "name": "bookmark",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "postCreateCommand": "go mod download",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "golang.go",
+        "EditorConfig.EditorConfig"
+      ]
+    }
+  }
+}

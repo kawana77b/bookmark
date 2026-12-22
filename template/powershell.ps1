@@ -4,8 +4,8 @@ function __bm {
 
   $p = (bookmark get)
   if ($p) {
-    if (Test-Path $p) {
-      Set-Location $p
+    if (Test-Path -LiteralPath $p) {
+      Set-Location -LiteralPath $p
     }
   }
 }

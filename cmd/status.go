@@ -15,34 +15,33 @@ var statusCmd = &cobra.Command{
 	Use:   "status",
 	Short: "Check the database path and other information",
 	Long:  ``,
-	Run:   runStatus,
+	RunE:  runStatus,
 }
 
 func init() {
 	rootCmd.AddCommand(statusCmd)
 }
 
-func runStatus(cmd *cobra.Command, args []string) {
-	fmt.Printf("DATABASE PASS:\n")
-	fmt.Printf("  %s\n", config.DbPath())
+func runStatus(cmd *cobra.Command, args []string) error {
+	dbPath, err := config.DbPath()
+	if err != nil {
+		return err
+	}
+
+	fmt.Printf("DATABASE PATH:\n")
+	fmt.Printf("  %s\n", dbPath)
 
 	fmt.Println()
 
 	fmt.Printf("DATABASE EXISTS:\n")
-	fmt.Printf("  %s\n", dispBool(util.FileExists(config.DbPath())))
+	fmt.Printf("  %s\n", dispBool(util.FileExists(dbPath)))
 
 	fmt.Println()
 
-	canUsePeco := func() bool {
-		if err := proc.CheckCanUsePeco(); err != nil {
-			return false
-		} else {
-			return true
-		}
-	}()
-
 	fmt.Printf("PECO INSTALLED:\n")
-	fmt.Printf("  %s\n", dispBool(canUsePeco))
+	fmt.Printf("  %s\n", dispBool(proc.CheckCanUsePeco() == nil))
+
+	return nil
 }
 
 func dispBool(b bool) string {

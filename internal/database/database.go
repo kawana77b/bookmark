@@ -5,66 +5,42 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/kawana77b/bookmark/internal/config"
 	"github.com/kawana77b/bookmark/internal/models"
-	"github.com/kawana77b/bookmark/internal/util"
 
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
 )
 
-// データベースと接続し、grom.DBのポインタを取得します
-func Conn() (*gorm.DB, error) {
-	return conn(config.DbPath())
-}
-
-func conn(dbPath string) (*gorm.DB, error) {
-	db, err := gorm.Open(sqlite.Open(dbPath), &gorm.Config{
+// データベースと接続し、gorm.DBのポインタを取得します
+func Open(dbPath string) (*gorm.DB, error) {
+	return gorm.Open(sqlite.Open(dbPath), &gorm.Config{
 		CreateBatchSize: 100,
+		// gormの既定のロガーは標準出力に書き込み、シェルが読み取るコマンドの出力を壊すため無効にします。
+		// エラーは戻り値で扱います
+		Logger: logger.Discard,
 	})
-
-	if err != nil {
-		return nil, err
-	}
-
-	return db, nil
 }
 
-// データベースが作成された時に発火します
-var OnDatabaseCreated func(dbPath string)
-
-// データベースがマイグレートされた時に発火します
-var OnDatabaseMigrated func()
-
-// データベースを初期化します
-func Initialize() error {
-	if util.FileExists(config.DbPath()) {
-		return fmt.Errorf("database file already exists: %s", config.DbPath())
+// データベースを初期化します。初期化済みの場合は何も変更しません
+func Initialize(dbPath string) error {
+	if err := os.MkdirAll(filepath.Dir(dbPath), 0o755); err != nil {
+		return fmt.Errorf("failed to create the database directory: %w", err)
 	}
 
-	if d := filepath.Dir(config.DbPath()); !util.DirExists(d) {
-		os.MkdirAll(d, 0776)
-	}
-
-	db, err := Conn()
+	db, err := Open(dbPath)
 	if err != nil {
-		return err
+		return fmt.Errorf("failed to open the database: %w", err)
+	}
+	if sqlDB, err := db.DB(); err == nil {
+		defer sqlDB.Close()
 	}
 
-	if OnDatabaseCreated != nil {
-		OnDatabaseCreated(config.DbPath())
+	if db.Migrator().HasTable(&models.Directory{}) {
+		return nil
 	}
-
-	models := []interface{}{
-		&models.Directory{},
-	}
-
-	for _, m := range models {
-		db.AutoMigrate(m)
-	}
-
-	if OnDatabaseMigrated != nil {
-		OnDatabaseMigrated()
+	if err := db.AutoMigrate(&models.Directory{}); err != nil {
+		return fmt.Errorf("failed to create the database tables: %w", err)
 	}
 
 	return nil

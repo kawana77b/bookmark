@@ -15,10 +15,15 @@ before:
     # you may remove this if you don't need go generate
     - go generate ./...
 
+# Settings to reduce the binary size (keep in sync with Makefile):
+#   CGO_CFLAGS=-Os  optimize the SQLite C code for size
+#   tags            drop unused SQLite extension loading and cgo-based net/user lookups
+#   gcflags all=-l  disable function inlining
 builds:
   - id: linux-amd64
     env:
       - CGO_ENABLED=1
+      - CGO_CFLAGS=-Os
     goos:
       - linux
     goarch:
@@ -26,12 +31,19 @@ builds:
     main: "."
     flags:
       - -trimpath
+    tags:
+      - sqlite_omit_load_extension
+      - netgo
+      - osusergo
+    gcflags:
+      - all=-l
     ldflags:
       - -s -w -extldflags=-static -X main.Version={{.Version}}
 
   - id: linux-arm64
     env:
       - CGO_ENABLED=1
+      - CGO_CFLAGS=-Os
       - GOHOSTARCH=amd64
       - CC=aarch64-linux-gnu-gcc
       - CXX=aarch64-linux-gnu-g++
@@ -42,12 +54,19 @@ builds:
     main: "."
     flags:
       - -trimpath
+    tags:
+      - sqlite_omit_load_extension
+      - netgo
+      - osusergo
+    gcflags:
+      - all=-l
     ldflags:
       - -s -w -extldflags=-static -X main.Version={{.Version}}
 
   - id: windows-amd64
     env:
       - CGO_ENABLED=1
+      - CGO_CFLAGS=-Os
       - CC=x86_64-w64-mingw32-gcc
       - CXX=x86_64-w64-mingw32-g++-posix
     goos:
@@ -57,15 +76,21 @@ builds:
     main: "."
     flags:
       - -trimpath
+    tags:
+      - sqlite_omit_load_extension
+      - netgo
+      - osusergo
+    gcflags:
+      - all=-l
     ldflags:
       - -s -w -extldflags=-static -X main.Version={{.Version}}
 
 archives:
   - name_template: "{{ .ProjectName }}_v{{ .Version }}_{{ .Os }}_{{ .Arch }}"
-    format: tar.gz
+    formats: [tar.gz]
     format_overrides:
       - goos: windows
-        format: zip
+        formats: [zip]
     files:
       - LICENSE*
       - README*
@@ -78,7 +103,7 @@ release:
 checksum:
   name_template: "checksums.txt"
 snapshot:
-  name_template: "{{ incpatch .Version }}-next"
+  version_template: "{{ incpatch .Version }}-next"
 changelog:
   sort: asc
   filters:

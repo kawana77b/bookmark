@@ -18,6 +18,10 @@ var rootCmd = &cobra.Command{
 
 Functions are provided by subcommands.
 	`, config.APP_NAME),
+	// 引数の検証後に起きたエラーは使い方の誤りではないため、ヘルプを表示しない
+	PersistentPreRun: func(cmd *cobra.Command, args []string) {
+		cmd.SilenceUsage = true
+	},
 }
 
 func Execute() {
@@ -27,7 +31,4 @@ func Execute() {
 	if err != nil {
 		os.Exit(1)
 	}
-}
-
-func init() {
 }
