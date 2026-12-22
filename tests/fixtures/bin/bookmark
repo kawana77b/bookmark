@@ -1,0 +1,3 @@
+#!/bin/sh
+# A fake bookmark whose behavior is given by an environment variable
+eval "$FAKE_BOOKMARK"
