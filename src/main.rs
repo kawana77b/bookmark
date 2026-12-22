@@ -1,4 +1,4 @@
-mod commands;
+mod cmd;
 mod config;
 mod database;
 mod directory;
@@ -11,7 +11,7 @@ use std::process::ExitCode;
 
 use clap::{ArgAction, CommandFactory, Parser, Subcommand};
 
-use commands::init::Shell;
+use cmd::init::Shell;
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
@@ -75,12 +75,12 @@ fn main() -> ExitCode {
 fn run(command: Option<Command>) -> Result<()> {
     match command {
         None => Ok(Cli::command().print_help()?),
-        Some(Command::Add) => commands::add::run(),
-        Some(Command::Get) => commands::get::run(),
-        Some(Command::Init { shell, profile }) => commands::init::run(shell, profile),
-        Some(Command::Refresh) => commands::refresh::run(),
-        Some(Command::Remove) => commands::remove::run(),
-        Some(Command::Status) => commands::status::run(),
+        Some(Command::Add) => cmd::add::run(),
+        Some(Command::Get) => cmd::get::run(),
+        Some(Command::Init { shell, profile }) => cmd::init::run(shell, profile),
+        Some(Command::Refresh) => cmd::refresh::run(),
+        Some(Command::Remove) => cmd::remove::run(),
+        Some(Command::Status) => cmd::status::run(),
     }
 }
 
