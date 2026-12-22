@@ -8,6 +8,7 @@
     "vscode": {
       "extensions": [
         "rust-lang.rust-analyzer",
+        "nefrob.vscode-just-syntax",
         "EditorConfig.EditorConfig"
       ]
     }
