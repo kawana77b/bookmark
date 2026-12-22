@@ -8,29 +8,20 @@ jobs:
   build_test:
     runs-on: ubuntu-latest
     steps:
-      - name: Get Dependencies from apt
-        run: |
-          sudo apt-get -y update
-          sudo apt-get install -y gcc-aarch64-linux-gnu g++-aarch64-linux-gnu gcc-mingw-w64
-
       - name: Checkout Repository
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - name: Set up Go
-        uses: actions/setup-go@v7
-        with:
-          go-version-file: go.mod
+      - name: Set up Rust
+        run: |
+          rustup update stable
+          rustup default stable
 
       - name: Test
         run: |
-          go test -v ./...
+          make test
 
       - name: Build
-        env:
-          CGO_ENABLED: 1
-          GOOS: linux
-          GOARCH: amd64
         run: |
-          go build
+          make build

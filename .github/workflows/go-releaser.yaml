@@ -12,17 +12,21 @@ jobs:
       - name: Get Dependencies from apt
         run: |
           sudo apt-get -y update
-          sudo apt-get install -y gcc-aarch64-linux-gnu g++-aarch64-linux-gnu gcc-mingw-w64
+          sudo apt-get install -y gcc-aarch64-linux-gnu gcc-mingw-w64-x86-64
 
       - name: Checkout Repository
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - name: Set up Go
-        uses: actions/setup-go@v7
-        with:
-          go-version-file: go.mod
+      - name: Check that the tag matches the version in Cargo.toml
+        run: |
+          test "$GITHUB_REF_NAME" = "v$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml)"
+
+      - name: Set up Rust
+        run: |
+          rustup update stable
+          rustup default stable
 
       - name: Run GoReleaser
         uses: goreleaser/goreleaser-action@v7
