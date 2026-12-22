@@ -3,7 +3,8 @@ use std::path::Path;
 use rusqlite::types::ValueRef;
 use rusqlite::{Connection, OptionalExtension, Result, Row};
 
-use crate::directory::{Directory, path_from_bytes, path_to_bytes};
+use crate::model::Directory;
+use crate::path::{path_from_bytes, path_to_bytes};
 
 pub struct DirectoryRepository {
     conn: Connection,

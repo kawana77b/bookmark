@@ -1,7 +1,7 @@
 use std::io::{self, Write};
 
 use super::{choose_directory, open_repository};
-use crate::directory::path_to_bytes;
+use crate::path::path_to_bytes;
 use crate::{Result, config, peco};
 
 pub fn run() -> Result<()> {

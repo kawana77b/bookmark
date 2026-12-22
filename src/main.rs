@@ -1,7 +1,8 @@
 mod cmd;
 mod config;
 mod database;
-mod directory;
+mod model;
+mod path;
 mod peco;
 mod repository;
 

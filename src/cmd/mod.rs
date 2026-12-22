@@ -7,7 +7,8 @@ pub mod status;
 
 use std::path::Path;
 
-use crate::directory::{Directory, path_to_bytes};
+use crate::model::Directory;
+use crate::path::path_to_bytes;
 use crate::repository::DirectoryRepository;
 use crate::{Result, config, database, peco};
 
