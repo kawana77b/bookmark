@@ -1,0 +1,108 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  # Build and test all targets without creating a release
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      matrix:
+        include:
+          - target: x86_64-pc-windows-msvc
+            platform: windows_amd64
+            runner: windows-latest
+          - target: x86_64-unknown-linux-musl
+            platform: linux_amd64
+            runner: ubuntu-latest
+          - target: aarch64-unknown-linux-musl
+            platform: linux_arm64
+            runner: ubuntu-24.04-arm
+          - target: aarch64-apple-darwin
+            platform: darwin_arm64
+            runner: macos-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGET: ${{ matrix.target }}
+      PLATFORM: ${{ matrix.platform }}
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+
+      - name: Get the version from Cargo.toml
+        run: |
+          version="v$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml)"
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "$version" ]]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match $version in Cargo.toml"
+            exit 1
+          fi
+          echo "ARCHIVE=bookmark_${version}_${PLATFORM}" >> "$GITHUB_ENV"
+
+      - name: Install musl
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get -y update
+          sudo apt-get install -y musl-tools
+
+      - name: Set up Rust
+        run: |
+          rustup update --no-self-update stable
+          rustup default stable
+          rustup target add "$TARGET"
+
+      - name: Test
+        run: cargo test --locked --target "$TARGET"
+
+      - name: Build
+        run: cargo build --release --locked --target "$TARGET"
+
+      - name: Package
+        run: |
+          mkdir -p dist package
+          cp LICENSE README.md CREDITS package/
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            cp "target/$TARGET/release/bookmark.exe" package/
+            (cd package && 7z a "../dist/$ARCHIVE.zip" ./*)
+          else
+            cp "target/$TARGET/release/bookmark" package/
+            tar -czf "dist/$ARCHIVE.tar.gz" -C package LICENSE README.md CREDITS bookmark
+          fi
+
+      - name: Upload the archive
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.platform }}
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download the archives
+        uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create a draft release
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha256sum bookmark_* > checksums.txt
+          gh release create "$GITHUB_REF_NAME" --verify-tag --draft --generate-notes ./*
