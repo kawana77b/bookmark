@@ -81,6 +81,18 @@ The location of the path can be checked with `bookmark status`
 
 **If you want to delete the database completely, please manually delete `bookmark` directory.**
 
+## Development
+
+The repository includes a [Dev Container](https://containers.dev/) with Go, GoReleaser, gocredits, peco and the cross compilers.  
+Open the repository in VS Code and run **Dev Containers: Reopen in Container**.
+
+```bash
+make test    # run the tests
+make build   # build the binary into ./dist
+make build-r # build the release archives for all platforms locally
+make credits # regenerate CREDITS
+```
+
 ## Lisence
 
 The source code license for this repository is MIT.  
