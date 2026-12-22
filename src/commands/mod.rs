@@ -1,0 +1,40 @@
+pub mod add;
+pub mod get;
+pub mod init;
+pub mod refresh;
+pub mod remove;
+pub mod status;
+
+use std::path::Path;
+
+use crate::directory::{Directory, path_to_bytes};
+use crate::repository::DirectoryRepository;
+use crate::{Result, config, database, peco};
+
+/// 初期化済みのデータベースに接続し、リポジトリを返す
+fn open_repository() -> Result<DirectoryRepository> {
+    let db_path = config::db_path()?;
+    if !db_path.is_file() {
+        return Err(format!(
+            "database file does not exist. run '{} init <shell>' first",
+            config::APP_NAME
+        )
+        .into());
+    }
+
+    Ok(DirectoryRepository::new(database::open(&db_path)?))
+}
+
+/// 全てのディレクトリをデータベースから取得し、選択された1つを返す。選択されなければNoneを返す
+fn choose_directory(peco: &Path, repo: &DirectoryRepository) -> Result<Option<Directory>> {
+    let dirs = repo.find_all()?;
+    if dirs.is_empty() {
+        return Err("bookmark is empty".into());
+    }
+
+    let paths: Vec<_> = dirs.iter().map(|d| path_to_bytes(&d.path)).collect();
+    let selected = peco::select(peco, &paths.join(&b'\n'))?;
+    let index = paths.iter().position(|p| **p == *selected);
+
+    Ok(index.map(|i| dirs[i].clone()))
+}
