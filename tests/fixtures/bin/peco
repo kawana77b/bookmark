@@ -1,0 +1,3 @@
+#!/bin/sh
+# 環境変数で指定された動作をする、偽のpeco
+eval "$FAKE_PECO"
