@@ -37,7 +37,7 @@ bookmark refresh
 
 ## Install & Setup
 
-Currently binaries are released for **Windows (amd64), Linux (amd64, arm64) and macOS (arm64)**.
+Currently binaries are released for **Windows (amd64) and Linux (amd64, arm64)**.
 
 Binaries for each platform are available from the [release page](https://github.com/kawana77b/bookmark/releases).  
 Place the executable in your shell's `$PATH`ed directory.
@@ -76,7 +76,6 @@ This tool uses a SQLite database. The database is created in the `bookmark` dire
 
 - `%LocalAppData%` (Windows)
 - `$HOME/.cache` (Linux)
-- `$HOME/Library/Caches` (macOS)
 
 The location of the path can be checked with `bookmark status`
 

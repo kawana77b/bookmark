@@ -23,13 +23,7 @@ fn cache_dir() -> Result<PathBuf> {
     Ok(env_path("LocalAppData").ok_or("%LocalAppData% is not defined")?)
 }
 
-#[cfg(target_os = "macos")]
-fn cache_dir() -> Result<PathBuf> {
-    let home = env_path("HOME").ok_or("$HOME is not defined")?;
-    Ok(home.join("Library/Caches"))
-}
-
-#[cfg(not(any(windows, target_os = "macos")))]
+#[cfg(not(windows))]
 fn cache_dir() -> Result<PathBuf> {
     if let Some(dir) = env_path("XDG_CACHE_HOME") {
         if dir.is_relative() {
