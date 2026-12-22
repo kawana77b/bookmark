@@ -98,6 +98,8 @@ just clean   # remove the build output
 just credits # regenerate CREDITS
 ```
 
+Pull requests are linted, tested and built for all platforms by GitHub Actions. The same workflow can also be started manually.
+
 To release, update `version` in `Cargo.toml`, merge it into `main` and run `just release`.  
 This pushes the tag, and GitHub Actions builds the binaries for all platforms and creates a draft release.
 

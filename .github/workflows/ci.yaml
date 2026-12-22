@@ -1,0 +1,108 @@
+name: CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+  # Called by the release workflow, which publishes the archives built here
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    name: format
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+
+      - name: Set up Rust
+        run: |
+          rustup toolchain install stable --no-self-update --profile minimal --component rustfmt
+          rustup default stable
+
+      - name: Check the formatting
+        run: cargo fmt --check
+
+  build:
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      # Report the result of every target even if one of them fails
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-pc-windows-msvc
+            platform: windows_amd64
+            runner: windows-latest
+          - target: x86_64-unknown-linux-musl
+            platform: linux_amd64
+            runner: ubuntu-latest
+          - target: aarch64-unknown-linux-musl
+            platform: linux_arm64
+            runner: ubuntu-24.04-arm
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGET: ${{ matrix.target }}
+      PLATFORM: ${{ matrix.platform }}
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+
+      - name: Get the version from Cargo.toml
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml)
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "ARCHIVE=bookmark_v${version}_${PLATFORM}" >> "$GITHUB_ENV"
+
+      - name: Install musl
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get -y update
+          sudo apt-get install -y musl-tools
+
+      - name: Set up Rust
+        run: |
+          rustup toolchain install stable --no-self-update --profile minimal --component clippy --target "$TARGET"
+          rustup default stable
+
+      # Run for each target, since some code is specific to the platform
+      - name: Lint
+        run: cargo clippy --locked --all-targets --target "$TARGET" -- -D warnings
+
+      - name: Test
+        run: cargo test --locked --target "$TARGET"
+
+      - name: Build
+        run: cargo build --release --locked --target "$TARGET"
+
+      - name: Check the version of the binary
+        run: |
+          actual=$("target/$TARGET/release/bookmark" --version | tr -d '\r')
+          echo "$actual"
+          [[ "$actual" == "bookmark $VERSION" ]]
+
+      # Pull requests only need to know that the build passes
+      - name: Package
+        if: github.event_name != 'pull_request'
+        run: |
+          mkdir -p dist package
+          cp LICENSE README.md CREDITS package/
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            cp "target/$TARGET/release/bookmark.exe" package/
+            (cd package && 7z a "../dist/$ARCHIVE.zip" ./*)
+          else
+            cp "target/$TARGET/release/bookmark" package/
+            tar -czf "dist/$ARCHIVE.tar.gz" -C package LICENSE README.md CREDITS bookmark
+          fi
+
+      - name: Upload the archive
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.platform }}
+          path: dist/*
+          if-no-files-found: error
