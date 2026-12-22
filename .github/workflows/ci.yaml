@@ -58,11 +58,12 @@ jobs:
           echo "VERSION=$version" >> "$GITHUB_ENV"
           echo "ARCHIVE=bookmark_v${version}_${PLATFORM}" >> "$GITHUB_ENV"
 
-      - name: Install musl
+      # The test of the fish functions is skipped if fish is not installed
+      - name: Install musl and fish
         if: runner.os == 'Linux'
         run: |
           sudo apt-get -y update
-          sudo apt-get install -y musl-tools
+          sudo apt-get install -y musl-tools fish
 
       - name: Set up Rust
         run: |
