@@ -6,10 +6,10 @@ import (
 	"strings"
 
 	"github.com/kawana77b/bookmark/internal/config"
-	"github.com/kawana77b/bookmark/internal/controllers"
 	"github.com/kawana77b/bookmark/internal/database"
 	"github.com/kawana77b/bookmark/internal/models"
 	"github.com/kawana77b/bookmark/internal/proc"
+	"github.com/kawana77b/bookmark/internal/repository"
 	"github.com/kawana77b/bookmark/internal/util"
 
 	"github.com/spf13/cobra"
@@ -20,8 +20,8 @@ func preRunPeco(cmd *cobra.Command, args []string) error {
 	return proc.CheckCanUsePeco()
 }
 
-// 初期化済みのデータベースに接続し、コントローラーを返す
-func openDirectoryController() (*controllers.DirectoryController, error) {
+// 初期化済みのデータベースに接続し、リポジトリを返す
+func openDirectoryRepository() (*repository.DirectoryRepository, error) {
 	dbPath, err := config.DbPath()
 	if err != nil {
 		return nil, err
@@ -36,12 +36,12 @@ func openDirectoryController() (*controllers.DirectoryController, error) {
 		return nil, err
 	}
 
-	return controllers.NewDirectoryController(db), nil
+	return repository.NewDirectoryRepository(db), nil
 }
 
 // 全てのディレクトリをデータベースから取得し、選択された1つを返す。選択されなければnilを返す
-func chooseDirFromAllDirs(c *controllers.DirectoryController) (*models.Directory, error) {
-	dirs, err := c.FindAll()
+func chooseDirFromAllDirs(repo *repository.DirectoryRepository) (*models.Directory, error) {
+	dirs, err := repo.FindAll()
 	if err != nil {
 		return nil, err
 	}

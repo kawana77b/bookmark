@@ -21,12 +21,12 @@ func init() {
 }
 
 func runRefresh(cmd *cobra.Command, args []string) error {
-	c, err := openDirectoryController()
+	repo, err := openDirectoryRepository()
 	if err != nil {
 		return err
 	}
 
-	dirs, err := c.FindAll()
+	dirs, err := repo.FindAll()
 	if err != nil {
 		return err
 	}
@@ -38,7 +38,7 @@ func runRefresh(cmd *cobra.Command, args []string) error {
 		}
 	}
 
-	err = c.RemoveRange(rmDirs)
+	err = repo.RemoveRange(rmDirs)
 	if err != nil {
 		return err
 	}

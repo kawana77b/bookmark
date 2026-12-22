@@ -20,12 +20,12 @@ func init() {
 }
 
 func runGet(cmd *cobra.Command, args []string) error {
-	c, err := openDirectoryController()
+	repo, err := openDirectoryRepository()
 	if err != nil {
 		return err
 	}
 
-	dir, err := chooseDirFromAllDirs(c)
+	dir, err := chooseDirFromAllDirs(repo)
 	if err != nil {
 		return err
 	}

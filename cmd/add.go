@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/kawana77b/bookmark/internal/controllers"
 	"github.com/kawana77b/bookmark/internal/models"
+	"github.com/kawana77b/bookmark/internal/repository"
 
 	"github.com/logrusorgru/aurora/v4"
 	"github.com/spf13/cobra"
@@ -29,19 +29,19 @@ func runAdd(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	c, err := openDirectoryController()
+	repo, err := openDirectoryRepository()
 	if err != nil {
 		return err
 	}
 
-	var notFound controllers.DirectoryNotFoundError
-	if _, err := c.FindByPath(wd); err == nil {
+	var notFound repository.DirectoryNotFoundError
+	if _, err := repo.FindByPath(wd); err == nil {
 		return errors.New("directory is already registered")
 	} else if !errors.As(err, &notFound) {
 		return err
 	}
 
-	if err := c.Add(models.NewDirectory(wd)); err != nil {
+	if err := repo.Add(models.NewDirectory(wd)); err != nil {
 		return err
 	}
 

@@ -24,12 +24,12 @@ func init() {
 }
 
 func runRemove(cmd *cobra.Command, args []string) error {
-	c, err := openDirectoryController()
+	repo, err := openDirectoryRepository()
 	if err != nil {
 		return err
 	}
 
-	dir, err := chooseDirFromAllDirs(c)
+	dir, err := chooseDirFromAllDirs(repo)
 	if err != nil {
 		return err
 	}
@@ -51,7 +51,7 @@ func runRemove(cmd *cobra.Command, args []string) error {
 	fmt.Println()
 
 	if strings.EqualFold(strings.TrimSpace(yn), "y") {
-		err := c.Remove(dir)
+		err := repo.Remove(dir)
 		if err != nil {
 			return err
 		}

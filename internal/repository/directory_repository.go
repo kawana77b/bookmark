@@ -1,4 +1,4 @@
-package controllers
+package repository
 
 import (
 	"cmp"
@@ -21,21 +21,21 @@ func (e DirectoryNotFoundError) Error() string {
 }
 
 /*----------------------------
-* controller
+* repository
 *----------------------------*/
 
-type DirectoryController struct {
+type DirectoryRepository struct {
 	db *gorm.DB
 }
 
-func NewDirectoryController(db *gorm.DB) *DirectoryController {
-	return &DirectoryController{db: db}
+func NewDirectoryRepository(db *gorm.DB) *DirectoryRepository {
+	return &DirectoryRepository{db: db}
 }
 
 // 全てのディレクトリを、パスの短い順に返します
-func (d *DirectoryController) FindAll() ([]*models.Directory, error) {
+func (r *DirectoryRepository) FindAll() ([]*models.Directory, error) {
 	var dirs []*models.Directory
-	if err := d.db.Order("id").Find(&dirs).Error; err != nil {
+	if err := r.db.Order("id").Find(&dirs).Error; err != nil {
 		return nil, err
 	}
 
@@ -47,9 +47,9 @@ func (d *DirectoryController) FindAll() ([]*models.Directory, error) {
 }
 
 // パスが一致するディレクトリを返します。なければDirectoryNotFoundErrorを返します
-func (d *DirectoryController) FindByPath(path string) (*models.Directory, error) {
+func (r *DirectoryRepository) FindByPath(path string) (*models.Directory, error) {
 	dir := &models.Directory{}
-	tx := d.db.Limit(1).Find(dir, "path = ?", path)
+	tx := r.db.Limit(1).Find(dir, "path = ?", path)
 	if tx.Error != nil {
 		return nil, tx.Error
 	}
@@ -60,17 +60,17 @@ func (d *DirectoryController) FindByPath(path string) (*models.Directory, error)
 	return dir, nil
 }
 
-func (d *DirectoryController) Add(dir *models.Directory) error {
-	return d.db.Create(dir).Error
+func (r *DirectoryRepository) Add(dir *models.Directory) error {
+	return r.db.Create(dir).Error
 }
 
-func (d *DirectoryController) Remove(dir *models.Directory) error {
-	return d.db.Delete(dir).Error
+func (r *DirectoryRepository) Remove(dir *models.Directory) error {
+	return r.db.Delete(dir).Error
 }
 
 // 全てのディレクトリを削除します。1つでも失敗した場合は全て取り消します
-func (d *DirectoryController) RemoveRange(dirs []*models.Directory) error {
-	return d.db.Transaction(func(tx *gorm.DB) error {
+func (r *DirectoryRepository) RemoveRange(dirs []*models.Directory) error {
+	return r.db.Transaction(func(tx *gorm.DB) error {
 		for _, v := range dirs {
 			if err := tx.Delete(v).Error; err != nil {
 				return err
