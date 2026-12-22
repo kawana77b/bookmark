@@ -8,82 +8,20 @@
 
 version: 2
 
-before:
-  hooks:
-    # You may remove this if you don't use go modules.
-    - go mod tidy
-    # you may remove this if you don't need go generate
-    - go generate ./...
-
-# Settings to reduce the binary size (keep in sync with Makefile):
-#   CGO_CFLAGS=-Os  optimize the SQLite C code for size
-#   tags            drop unused SQLite extension loading and cgo-based net/user lookups
-#   gcflags all=-l  disable function inlining
+# Settings to reduce the binary size are in Cargo.toml and .cargo/config.toml
 builds:
-  - id: linux-amd64
+  - builder: rust
+    command: build
     env:
-      - CGO_ENABLED=1
-      - CGO_CFLAGS=-Os
-    goos:
-      - linux
-    goarch:
-      - amd64
-    main: "."
+      # Link the C runtime statically so that the binary runs on any distribution
+      - RUSTFLAGS=-C target-feature=+crt-static
     flags:
-      - -trimpath
-    tags:
-      - sqlite_omit_load_extension
-      - netgo
-      - osusergo
-    gcflags:
-      - all=-l
-    ldflags:
-      - -s -w -extldflags=-static -X main.Version={{.Version}}
-
-  - id: linux-arm64
-    env:
-      - CGO_ENABLED=1
-      - CGO_CFLAGS=-Os
-      - GOHOSTARCH=amd64
-      - CC=aarch64-linux-gnu-gcc
-      - CXX=aarch64-linux-gnu-g++
-    goos:
-      - linux
-    goarch:
-      - arm64
-    main: "."
-    flags:
-      - -trimpath
-    tags:
-      - sqlite_omit_load_extension
-      - netgo
-      - osusergo
-    gcflags:
-      - all=-l
-    ldflags:
-      - -s -w -extldflags=-static -X main.Version={{.Version}}
-
-  - id: windows-amd64
-    env:
-      - CGO_ENABLED=1
-      - CGO_CFLAGS=-Os
-      - CC=x86_64-w64-mingw32-gcc
-      - CXX=x86_64-w64-mingw32-g++-posix
-    goos:
-      - windows
-    goarch:
-      - amd64
-    main: "."
-    flags:
-      - -trimpath
-    tags:
-      - sqlite_omit_load_extension
-      - netgo
-      - osusergo
-    gcflags:
-      - all=-l
-    ldflags:
-      - -s -w -extldflags=-static -X main.Version={{.Version}}
+      - --release
+      - --locked
+    targets:
+      - x86_64-unknown-linux-gnu
+      - aarch64-unknown-linux-gnu
+      - x86_64-pc-windows-gnu
 
 archives:
   - name_template: "{{ .ProjectName }}_v{{ .Version }}_{{ .Os }}_{{ .Arch }}"

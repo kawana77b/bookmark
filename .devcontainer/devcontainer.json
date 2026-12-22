@@ -3,11 +3,11 @@
   "build": {
     "dockerfile": "Dockerfile"
   },
-  "postCreateCommand": "go mod download",
+  "postCreateCommand": "cargo fetch --locked",
   "customizations": {
     "vscode": {
       "extensions": [
-        "golang.go",
+        "rust-lang.rust-analyzer",
         "EditorConfig.EditorConfig"
       ]
     }
