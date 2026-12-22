@@ -1,7 +1,8 @@
 function __bm() {
+  local p
   p=$(bookmark get)
-  if [ -d $p ]; then
-    cd $p
+  if [ -d "$p" ]; then
+    cd -- "$p"
   fi
 }
 

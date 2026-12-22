@@ -1,9 +1,9 @@
 package controllers
 
 import (
-	"sort"
+	"cmp"
+	"slices"
 
-	"github.com/kawana77b/bookmark/internal/database"
 	"github.com/kawana77b/bookmark/internal/models"
 	"gorm.io/gorm"
 )
@@ -25,90 +25,57 @@ func (e DirectoryNotFoundError) Error() string {
 *----------------------------*/
 
 type DirectoryController struct {
+	db *gorm.DB
 }
 
+func NewDirectoryController(db *gorm.DB) *DirectoryController {
+	return &DirectoryController{db: db}
+}
+
+// 全てのディレクトリを、パスの短い順に返します
 func (d *DirectoryController) FindAll() ([]*models.Directory, error) {
-	var dirs []*models.Directory = []*models.Directory{}
-
-	db, err := database.Conn()
-	if err != nil {
-		return dirs, err
+	var dirs []*models.Directory
+	if err := d.db.Order("id").Find(&dirs).Error; err != nil {
+		return nil, err
 	}
 
-	tx := db.Find(&dirs)
-	if tx.Error != err {
-		return dirs, err
-	}
-
-	sort.Slice(dirs, func(i int, j int) bool { return len(dirs[i].Path) < len(dirs[j].Path) })
+	slices.SortStableFunc(dirs, func(a, b *models.Directory) int {
+		return cmp.Compare(len(a.Path), len(b.Path))
+	})
 
 	return dirs, nil
 }
 
+// パスが一致するディレクトリを返します。なければDirectoryNotFoundErrorを返します
 func (d *DirectoryController) FindByPath(path string) (*models.Directory, error) {
-	db, err := database.Conn()
-	if err != nil {
-		return nil, err
+	dir := &models.Directory{}
+	tx := d.db.Limit(1).Find(dir, "path = ?", path)
+	if tx.Error != nil {
+		return nil, tx.Error
+	}
+	if tx.RowsAffected == 0 {
+		return nil, DirectoryNotFoundError{Path: path}
 	}
 
-	var dir = &models.Directory{}
-	tx := db.Limit(1).Find(&dir, "path = ?", path)
-	if tx.RowsAffected > 0 {
-		return dir, nil
-	}
-
-	return nil, DirectoryNotFoundError{Path: path}
+	return dir, nil
 }
 
 func (d *DirectoryController) Add(dir *models.Directory) error {
-	db, err := database.Conn()
-	if err != nil {
-		return err
-	}
-
-	tx := db.Create(dir)
-	if tx.Error != nil {
-		return err
-	}
-
-	return nil
+	return d.db.Create(dir).Error
 }
 
 func (d *DirectoryController) Remove(dir *models.Directory) error {
-	db, err := database.Conn()
-	if err != nil {
-		return err
-	}
-
-	tx := db.Delete(&dir)
-	if tx.Error != nil {
-		return err
-	}
-
-	return nil
+	return d.db.Delete(dir).Error
 }
 
+// 全てのディレクトリを削除します。1つでも失敗した場合は全て取り消します
 func (d *DirectoryController) RemoveRange(dirs []*models.Directory) error {
-	db, err := database.Conn()
-	if err != nil {
-		return err
-	}
-
-	err = db.Transaction(func(tx *gorm.DB) error {
+	return d.db.Transaction(func(tx *gorm.DB) error {
 		for _, v := range dirs {
-			_tx := tx.Delete(v)
-
-			if _tx.Error != nil {
+			if err := tx.Delete(v).Error; err != nil {
 				return err
 			}
 		}
-
 		return nil
 	})
-
-	if err != nil {
-		return err
-	}
-
-	return nil
 }

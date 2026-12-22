@@ -10,7 +10,6 @@ import (
 
 	"github.com/kawana77b/bookmark/internal/config"
 	"github.com/kawana77b/bookmark/internal/database"
-	"github.com/kawana77b/bookmark/internal/util"
 
 	"github.com/spf13/cobra"
 )
@@ -55,11 +54,12 @@ func shellMatchRule(cmd *cobra.Command, args []string) error {
 }
 
 func preRunInit(cmd *cobra.Command, args []string) error {
-	if !util.FileExists(config.DbPath()) {
-		database.Initialize()
+	dbPath, err := config.DbPath()
+	if err != nil {
+		return err
 	}
 
-	return nil
+	return database.Initialize(dbPath)
 }
 
 func runInit(cmd *cobra.Command, args []string) error {

@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
 
 	"github.com/kawana77b/bookmark/internal/controllers"
 	"github.com/kawana77b/bookmark/internal/models"
@@ -14,11 +13,10 @@ import (
 )
 
 var addCmd = &cobra.Command{
-	Use:     "add",
-	Short:   "Bookmark the current working directory",
-	Long:    ``,
-	PreRunE: preRunCommon,
-	RunE:    runAdd,
+	Use:   "add",
+	Short: "Bookmark the current working directory",
+	Long:  ``,
+	RunE:  runAdd,
 }
 
 func init() {
@@ -31,16 +29,19 @@ func runAdd(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	c := &controllers.DirectoryController{}
-
-	path, _ := filepath.Abs(wd)
-	if d, _ := c.FindByPath(path); d != nil {
-		return errors.New("directory is already registered")
+	c, err := openDirectoryController()
+	if err != nil {
+		return err
 	}
 
-	d := models.NewDirecotory(path)
-	err = c.Add(d)
-	if err != nil {
+	var notFound controllers.DirectoryNotFoundError
+	if _, err := c.FindByPath(wd); err == nil {
+		return errors.New("directory is already registered")
+	} else if !errors.As(err, &notFound) {
+		return err
+	}
+
+	if err := c.Add(models.NewDirectory(wd)); err != nil {
 		return err
 	}
 

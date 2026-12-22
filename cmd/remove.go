@@ -1,9 +1,11 @@
 package cmd
 
 import (
+	"bufio"
+	"errors"
 	"fmt"
-
-	"github.com/kawana77b/bookmark/internal/controllers"
+	"io"
+	"strings"
 
 	"github.com/logrusorgru/aurora/v4"
 	"github.com/spf13/cobra"
@@ -13,7 +15,7 @@ var removeCmd = &cobra.Command{
 	Use:     "remove",
 	Short:   "Removes the selected directory from the list of bookmark",
 	Long:    ``,
-	PreRunE: preRunCommon,
+	PreRunE: preRunPeco,
 	RunE:    runRemove,
 }
 
@@ -22,13 +24,17 @@ func init() {
 }
 
 func runRemove(cmd *cobra.Command, args []string) error {
-	c := &controllers.DirectoryController{}
+	c, err := openDirectoryController()
+	if err != nil {
+		return err
+	}
+
 	dir, err := chooseDirFromAllDirs(c)
 	if err != nil {
 		return err
 	}
 
-	if dir == nil || len(dir.Path) == 0 {
+	if dir == nil {
 		return nil
 	}
 
@@ -37,15 +43,14 @@ func runRemove(cmd *cobra.Command, args []string) error {
 
 	fmt.Printf("Do you want to delete it? (y/n): ")
 
-	var yn string
-	_, err = fmt.Scan(&yn)
-	if err != nil {
+	yn, err := bufio.NewReader(cmd.InOrStdin()).ReadString('\n')
+	if err != nil && !errors.Is(err, io.EOF) {
 		return err
 	}
 
 	fmt.Println()
 
-	if yn == "y" {
+	if strings.EqualFold(strings.TrimSpace(yn), "y") {
 		err := c.Remove(dir)
 		if err != nil {
 			return err

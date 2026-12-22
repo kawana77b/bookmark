@@ -1,6 +1,7 @@
 package config
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 )
@@ -11,7 +12,10 @@ const (
 )
 
 // データベース配置位置の固定絶対パスを返します
-func DbPath() string {
-	d, _ := os.UserCacheDir()
-	return filepath.Join(d, APP_NAME, DB_NAME)
+func DbPath() (string, error) {
+	d, err := os.UserCacheDir()
+	if err != nil {
+		return "", fmt.Errorf("cannot determine the database location: %w", err)
+	}
+	return filepath.Join(d, APP_NAME, DB_NAME), nil
 }
