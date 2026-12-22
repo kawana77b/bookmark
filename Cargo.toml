@@ -12,6 +12,7 @@ publish = false
 [dependencies]
 anstream = "1.0.1"
 clap = { version = "4.6.10", features = ["derive"] }
+clap_complete = "4.6.12"
 owo-colors = "4.4.2"
 rusqlite = { version = "0.44.0", default-features = false, features = ["bundled"] }
 

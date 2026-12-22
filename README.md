@@ -70,6 +70,39 @@ Invoke-Expression (& {
 })
 ```
 
+## Completion
+
+`bookmark completion <shell>` outputs a completion script for the `bookmark` command. This setting is optional.
+
+### bash
+
+Add the following to `~/.bashrc`
+
+```bash
+source <(bookmark completion bash)
+```
+
+### fish
+
+Run the following once
+
+```fish
+mkdir -p ~/.config/fish/completions
+bookmark completion fish > ~/.config/fish/completions/bookmark.fish
+```
+
+Run it again after updating `bookmark`.
+
+### powershell
+
+Add the following to your `$PROFILE`
+
+```powershell
+Invoke-Expression (& {
+    (bookmark completion powershell | Out-String)
+})
+```
+
 ## Database
 
 This tool uses a SQLite database. The database is created in the `bookmark` directory at the following location:

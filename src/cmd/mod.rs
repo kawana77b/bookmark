@@ -1,4 +1,5 @@
 pub mod add;
+pub mod completion;
 pub mod get;
 pub mod init;
 pub mod refresh;

@@ -246,6 +246,8 @@ clap 4.6.10
 https://github.com/clap-rs/clap
 clap_builder 4.6.10
 https://github.com/clap-rs/clap
+clap_complete 4.6.12
+https://github.com/clap-rs/clap
 clap_derive 4.6.9
 https://github.com/clap-rs/clap
 clap_lex 1.1.2
