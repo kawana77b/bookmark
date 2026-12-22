@@ -83,15 +83,19 @@ The location of the path can be checked with `bookmark status`
 
 ## Development
 
-The repository includes a [Dev Container](https://containers.dev/) with Go, GoReleaser, gocredits, peco and the cross compilers.  
+This tool is written in Rust. The bundled SQLite is compiled from source, so a C compiler is also required.
+
+The repository includes a [Dev Container](https://containers.dev/) with Rust, GoReleaser, cargo-about, peco and the cross compilers.  
 Open the repository in VS Code and run **Dev Containers: Reopen in Container**.
 
 ```bash
-make test    # run the tests
-make build   # build the binary into ./dist
+make test    # run the linter and the tests
+make build   # build the binary into ./target/release
 make build-r # build the release archives for all platforms locally
 make credits # regenerate CREDITS
 ```
+
+To release, update `version` in `Cargo.toml`, merge it into `main` and run `make release`.
 
 ## Lisence
 
