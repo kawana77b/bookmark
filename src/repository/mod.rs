@@ -14,7 +14,7 @@ impl DirectoryRepository {
         Self { conn }
     }
 
-    /// 全てのディレクトリを、パスの短い順に返します
+    /// Returns all directories, shortest path first.
     pub fn find_all(&self) -> Result<Vec<Directory>> {
         let mut stmt = self
             .conn
@@ -23,7 +23,7 @@ impl DirectoryRepository {
         rows.collect()
     }
 
-    /// パスが一致するディレクトリを返します
+    /// Returns the directory whose path matches.
     pub fn find_by_path(&self, path: &Path) -> Result<Option<Directory>> {
         self.conn
             .query_row(
@@ -47,7 +47,7 @@ impl DirectoryRepository {
         delete(&self.conn, dir)
     }
 
-    /// 全てのディレクトリを削除します。1つでも失敗した場合は全て取り消します
+    /// Removes all the given directories. If any removal fails, everything is rolled back.
     pub fn remove_range(&mut self, dirs: &[Directory]) -> Result<()> {
         let tx = self.conn.transaction()?;
         for dir in dirs {
@@ -74,7 +74,7 @@ mod tests {
     use super::*;
     use crate::database;
 
-    // 戻り値のTempDirは、破棄されるとデータベースごと削除される
+    // Dropping the returned TempDir deletes the database as well
     fn repository(paths: &[&str]) -> (tempfile::TempDir, DirectoryRepository) {
         let tmp = tempfile::tempdir().unwrap();
         let db_path = tmp.path().join("data.db");
@@ -114,7 +114,7 @@ mod tests {
         assert_eq!(paths(&repo), ["/c"]);
     }
 
-    // 1件でも失敗したら、それまでの削除も取り消される
+    // A single failure also rolls back the preceding removals
     #[test]
     fn remove_range_rolls_back() {
         let (_tmp, mut repo) = repository(&["/a", "/b"]);
@@ -130,7 +130,7 @@ mod tests {
         assert_eq!(paths(&repo), ["/a", "/b"]);
     }
 
-    // データベースのエラーを握りつぶさず、「見つからない」とも混同しない
+    // Database errors are neither swallowed nor confused with "not found"
     #[test]
     fn database_errors_are_returned() {
         let (_tmp, mut repo) = repository(&["/a"]);

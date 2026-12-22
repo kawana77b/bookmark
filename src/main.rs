@@ -55,7 +55,7 @@ fn main() -> ExitCode {
         Ok(cli) => cli,
         Err(e) => {
             let _ = e.print();
-            // 使い方の誤りも、他のエラーと同じ終了コードにする
+            // Use the same exit code for usage errors as for other errors
             return ExitCode::from(u8::from(e.use_stderr()));
         }
     };
@@ -63,7 +63,7 @@ fn main() -> ExitCode {
     match run(cli.command) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
-            // 出力先が先に閉じられただけの場合は、何も表示しない
+            // Stay silent if the reader merely closed the output early
             if !is_broken_pipe(e.as_ref()) {
                 eprintln!("Error: {e}");
             }

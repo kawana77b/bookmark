@@ -13,7 +13,7 @@ pub enum Shell {
 }
 
 impl Shell {
-    /// シェルに読み込ませる関数の定義
+    /// Function definitions to be loaded by the shell
     fn functions(self) -> &'static str {
         match self {
             Self::Bash => include_str!("../../template/bash.sh"),
@@ -22,7 +22,7 @@ impl Shell {
         }
     }
 
-    /// シェルのプロファイルに書く設定
+    /// Settings to be written in the shell profile
     fn profile(self) -> &'static str {
         match self {
             Self::Bash => r#"eval "$(bookmark init bash)""#,

@@ -11,7 +11,7 @@ use crate::directory::{Directory, path_to_bytes};
 use crate::repository::DirectoryRepository;
 use crate::{Result, config, database, peco};
 
-/// 初期化済みのデータベースに接続し、リポジトリを返す
+/// Connects to the initialized database and returns a repository.
 fn open_repository() -> Result<DirectoryRepository> {
     let db_path = config::db_path()?;
     if !db_path.is_file() {
@@ -25,7 +25,7 @@ fn open_repository() -> Result<DirectoryRepository> {
     Ok(DirectoryRepository::new(database::open(&db_path)?))
 }
 
-/// 全てのディレクトリをデータベースから取得し、選択された1つを返す。選択されなければNoneを返す
+/// Lets the user choose one of all bookmarked directories. Returns `None` if nothing was selected.
 fn choose_directory(peco: &Path, repo: &DirectoryRepository) -> Result<Option<Directory>> {
     let dirs = repo.find_all()?;
     if dirs.is_empty() {

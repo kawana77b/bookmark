@@ -5,12 +5,12 @@ use rusqlite::Connection;
 
 use crate::Result;
 
-/// データベースと接続します
+/// Connects to the database.
 pub fn open(db_path: &Path) -> rusqlite::Result<Connection> {
     Connection::open(db_path)
 }
 
-/// データベースを初期化します。初期化済みの場合は何も変更しません
+/// Initializes the database. Does nothing if it is already initialized.
 pub fn initialize(db_path: &Path) -> Result<()> {
     if let Some(dir) = db_path.parent() {
         fs::create_dir_all(dir)
@@ -56,7 +56,7 @@ mod tests {
         assert_eq!(count(&db_path), 1);
     }
 
-    // 前回の初期化が途中で失敗し、空のファイルだけが残った状態から復旧できる
+    // Recovers when a previous initialization failed halfway and left only an empty file
     #[test]
     fn initialize_recovers_empty_file() {
         let tmp = tempfile::tempdir().unwrap();

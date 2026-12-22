@@ -10,13 +10,13 @@ pub struct Directory {
 }
 
 impl Directory {
-    /// ディレクトリとして利用できるか調べます
+    /// Checks whether the path is available as a directory.
     pub fn exists(&self) -> bool {
         self.path.is_dir()
     }
 
-    /// ディレクトリが確実に失われているか調べます。
-    /// 権限不足などで状態を確認できない場合は、失われたとは見なしません
+    /// Checks whether the directory is definitely gone.
+    /// It is not considered missing if its state is unknown, e.g. due to insufficient permissions.
     pub fn is_missing(&self) -> bool {
         match fs::metadata(&self.path) {
             Ok(m) => !m.is_dir(),
@@ -25,8 +25,8 @@ impl Directory {
     }
 }
 
-/// パスを、データベースやpecoとやり取りするバイト列に変換します。
-/// UnixではUTF-8でないパスもそのまま扱います
+/// Converts a path to the bytes exchanged with the database and peco.
+/// On Unix, paths that are not valid UTF-8 are kept as is.
 #[cfg(unix)]
 pub fn path_to_bytes(path: &Path) -> Cow<'_, [u8]> {
     use std::os::unix::ffi::OsStrExt;
@@ -41,7 +41,7 @@ pub fn path_to_bytes(path: &Path) -> Cow<'_, [u8]> {
     }
 }
 
-/// path_to_bytesの逆変換です
+/// The inverse of `path_to_bytes`.
 #[cfg(unix)]
 pub fn path_from_bytes(bytes: &[u8]) -> PathBuf {
     use std::os::unix::ffi::OsStrExt;
@@ -79,7 +79,7 @@ mod tests {
         }
     }
 
-    // 権限不足で確認できないだけのディレクトリは、失われたと見なさない
+    // A directory that is merely inaccessible is not considered missing
     #[cfg(unix)]
     #[test]
     fn inaccessible_directory_is_not_missing() {
@@ -91,7 +91,7 @@ mod tests {
         fs::create_dir_all(&dir).unwrap();
         fs::set_permissions(&parent, fs::Permissions::from_mode(0o000)).unwrap();
 
-        // rootは権限の制限を受けないため、確認できない状態を作れない
+        // Root bypasses permissions, so the inaccessible state cannot be reproduced
         let accessible = fs::metadata(&dir).is_ok();
         let missing = directory(dir).is_missing();
         fs::set_permissions(&parent, fs::Permissions::from_mode(0o755)).unwrap();

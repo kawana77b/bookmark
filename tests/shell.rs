@@ -1,4 +1,4 @@
-//! シェル関数が、選択されたディレクトリにだけ移動することを確かめる
+//! Checks that the shell functions move only to the selected directory
 #![cfg(unix)]
 
 use std::io::ErrorKind;

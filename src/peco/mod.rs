@@ -7,11 +7,11 @@ use crate::Result;
 
 const CMD_PECO: &str = "peco";
 
-/// pecoの実行ファイルを探します。使えなければエラーを返します
+/// Finds the peco executable. Returns an error if it is not available.
 pub fn find() -> Result<PathBuf> {
     let path = env::var_os("PATH").unwrap_or_default();
     env::split_paths(&path)
-        // カレントディレクトリに置かれたファイルを誤って実行しないよう、相対パスは無視する
+        // Ignore relative paths to avoid running a file in the current directory by mistake
         .filter(|dir| dir.is_absolute())
         .flat_map(|dir| candidates(&dir))
         .find(|file| is_executable(file))
@@ -44,8 +44,8 @@ fn is_executable(file: &Path) -> bool {
     file.is_file()
 }
 
-/// pecoをinputを入力に実行し、選択された行を返します。
-/// 選択がキャンセルされた場合は空を返します
+/// Runs peco with the given input and returns the selected line.
+/// Returns an empty value if the selection was canceled.
 pub fn select(peco: &Path, input: &[u8]) -> Result<Vec<u8>> {
     let mut child = Command::new(peco)
         .stdin(Stdio::piped())
@@ -54,10 +54,10 @@ pub fn select(peco: &Path, input: &[u8]) -> Result<Vec<u8>> {
         .spawn()
         .map_err(|e| format!("failed to run peco: {e}"))?;
 
-    // 書き込み後にstdinを閉じ、入力の終わりをpecoに伝える
+    // Close stdin after writing to tell peco that the input has ended
     if let Some(mut stdin) = child.stdin.take() {
         match stdin.write_all(input) {
-            // 全て読み終える前にpecoが終了した場合は、終了コードで判断する
+            // If peco exited before reading everything, rely on its exit code
             Err(e) if e.kind() != ErrorKind::BrokenPipe => {
                 return Err(format!("failed to run peco: {e}").into());
             }
@@ -69,7 +69,7 @@ pub fn select(peco: &Path, input: &[u8]) -> Result<Vec<u8>> {
         .wait_with_output()
         .map_err(|e| format!("failed to run peco: {e}"))?;
     if !out.status.success() {
-        // pecoはキャンセル時、何も出力せずに0以外で終了します
+        // When canceled, peco exits with a non-zero code without printing anything
         let msg = String::from_utf8_lossy(&out.stderr);
         return match msg.trim() {
             "" => Ok(Vec::new()),

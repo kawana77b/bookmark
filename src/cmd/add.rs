@@ -21,8 +21,8 @@ pub fn run() -> Result<()> {
     Ok(())
 }
 
-/// カレントディレクトリを返します。
-/// シンボリックリンクを経由している場合は、シェルに表示されているパス($PWD)を優先します
+/// Returns the current working directory.
+/// Prefers the path shown in the shell ($PWD) when it goes through a symbolic link.
 fn working_dir() -> io::Result<PathBuf> {
     #[cfg(unix)]
     if let Some(pwd) = env::var_os("PWD").map(PathBuf::from) {

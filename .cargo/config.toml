@@ -1,4 +1,4 @@
-# 使わないSQLiteの機能を外し、バイナリサイズを減らす
+# Drop unused SQLite features to reduce the binary size
 [env]
 LIBSQLITE3_FLAGS = """
 -USQLITE_ENABLE_FTS3 -USQLITE_ENABLE_FTS3_PARENTHESIS -USQLITE_ENABLE_FTS5

@@ -1,4 +1,4 @@
-//! 実行ファイルを通して、各コマンドの動作を確かめる
+//! Checks the behavior of each command through the executable
 #![cfg(unix)]
 
 use std::fs;
@@ -76,7 +76,7 @@ fn output(mut cmd: Command, stdin: &str) -> Output {
         .stderr(Stdio::piped())
         .spawn()
         .unwrap();
-    // 入力を読まずに終了するコマンドもあるため、書き込みの失敗は無視する
+    // Ignore write failures, since some commands exit without reading the input
     let _ = child.stdin.take().unwrap().write_all(stdin.as_bytes());
     let out = child.wait_with_output().unwrap();
     Output {
@@ -89,7 +89,7 @@ fn output(mut cmd: Command, stdin: &str) -> Output {
 #[test]
 fn add_and_get() {
     let env = Env::initialized();
-    // 末尾の空白も、パスの一部として保つ
+    // Trailing spaces are kept as part of the path
     let dir = env.mkdir("a b ");
 
     let out = env.add(&dir);

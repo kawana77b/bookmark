@@ -8,10 +8,10 @@ pub fn run() -> Result<()> {
     let peco = peco::find()?;
     let repo = open_repository()?;
 
-    // シェルが読み取る出力のため、パスを加工せずそのまま書き込む
+    // Write the path unmodified, since the shell reads this output
     let mut out = io::stdout();
     let Some(dir) = choose_directory(&peco, &repo)? else {
-        // 選択されなかった場合は空行を出力する
+        // Print an empty line when nothing was selected
         return Ok(writeln!(out)?);
     };
 

@@ -6,7 +6,7 @@ use crate::Result;
 pub const APP_NAME: &str = "bookmark";
 const DB_NAME: &str = "data.db";
 
-/// データベース配置位置の固定絶対パスを返します
+/// Returns the fixed absolute path of the database.
 pub fn db_path() -> Result<PathBuf> {
     let dir = cache_dir().map_err(|e| format!("cannot determine the database location: {e}"))?;
     Ok(dir.join(APP_NAME).join(DB_NAME))
