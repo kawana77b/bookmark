@@ -3,13 +3,12 @@ use std::io::{self, Write};
 use owo_colors::OwoColorize;
 
 use super::{choose_directory, open_repository};
-use crate::{Result, peco};
+use crate::Result;
 
 pub fn run() -> Result<()> {
-    let peco = peco::find()?;
     let repo = open_repository()?;
 
-    let Some(dir) = choose_directory(&peco, &repo)? else {
+    let Some(dir) = choose_directory(&repo)? else {
         return Ok(());
     };
 

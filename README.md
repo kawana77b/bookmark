@@ -7,8 +7,6 @@ This tool is available in `bash`, `fish` and `powershell` shells.
 
 Once installed, `bookmark` command and `bm` and `bma` commands are available.
 
-**Note: This tool requires [peco](https://github.com/peco/peco)**
-
 ## Usage
 
 Bookmark the current directory:
@@ -22,6 +20,16 @@ Go to the selected directory from the bookmark list:
 ```bash
 bm
 ```
+
+Type to narrow down the list. Items containing all of the words separated by spaces are shown, ignoring the case.
+
+| Key                                 | Action                  |
+| ----------------------------------- | ----------------------- |
+| `↑` / `↓`, `Ctrl`+`P` / `Ctrl`+`N`  | Move the cursor         |
+| `PageUp` / `PageDown`               | Move the cursor by page |
+| `Enter`                             | Select                  |
+| `Ctrl`+`U`                          | Clear the input         |
+| `Esc`, `Ctrl`+`C`                   | Cancel                  |
 
 Open the bookmark list and delete the selected directory:
 
@@ -118,7 +126,7 @@ The location of the path can be checked with `bookmark status`
 
 This tool is written in Rust. The bundled SQLite is compiled from source, so a C compiler is also required.
 
-The repository includes a [Dev Container](https://containers.dev/) with Rust, [just](https://github.com/casey/just), cargo-about and peco.  
+The repository includes a [Dev Container](https://containers.dev/) with Rust, [just](https://github.com/casey/just) and cargo-about.  
 Open the repository in VS Code and run **Dev Containers: Reopen in Container**.
 
 ```bash

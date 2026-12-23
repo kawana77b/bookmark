@@ -1,7 +1,7 @@
 use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 
-/// Converts a path to the bytes exchanged with the database and peco.
+/// Converts a path to the bytes stored in the database and written to the output.
 /// On Unix, paths that are not valid UTF-8 are kept as is.
 #[cfg(unix)]
 pub fn path_to_bytes(path: &Path) -> Cow<'_, [u8]> {
