@@ -2,15 +2,14 @@ use std::io::{self, Write};
 
 use super::{choose_directory, open_repository};
 use crate::path::path_to_bytes;
-use crate::{Result, config, peco};
+use crate::{Result, config};
 
 pub fn run() -> Result<()> {
-    let peco = peco::find()?;
     let repo = open_repository()?;
 
     // Write the path unmodified, since the shell reads this output
     let mut out = io::stdout();
-    let Some(dir) = choose_directory(&peco, &repo)? else {
+    let Some(dir) = choose_directory(&repo)? else {
         // Print an empty line when nothing was selected
         return Ok(writeln!(out)?);
     };

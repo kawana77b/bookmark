@@ -3,7 +3,7 @@ mod config;
 mod database;
 mod model;
 mod path;
-mod peco;
+mod picker;
 mod repository;
 
 use std::error::Error;
