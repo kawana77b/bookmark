@@ -52,6 +52,8 @@ impl State {
         }
     }
 
+    /// Updates the state according to the pressed key and returns what to do next.
+    /// `page` is the number of lines moved by PageUp and PageDown.
     pub fn handle_key(&mut self, key: KeyEvent, page: usize) -> Action {
         // Windows also reports when a key is released
         if key.kind == KeyEventKind::Release {
@@ -98,6 +100,7 @@ impl State {
         Action::Continue
     }
 
+    /// Selects the highlighted item. Does nothing if no item matches the query.
     fn select(&self) -> Action {
         match self.matches.get(self.cursor) {
             Some(&index) => Action::Select(index),
@@ -105,11 +108,13 @@ impl State {
         }
     }
 
+    /// Moves the cursor up by one line. Wraps around to the bottom from the top.
     fn move_up(&mut self) {
         let last = self.matches.len().saturating_sub(1);
         self.cursor = self.cursor.checked_sub(1).unwrap_or(last);
     }
 
+    /// Moves the cursor down by one line. Wraps around to the top from the bottom.
     fn move_down(&mut self) {
         self.cursor += 1;
         if self.cursor >= self.matches.len() {
@@ -117,6 +122,7 @@ impl State {
         }
     }
 
+    /// Updates the matches to the current query and returns the cursor to the top.
     fn filter(&mut self) {
         let terms = terms(&self.query);
         self.matches = (0..self.items.len())
@@ -149,6 +155,8 @@ impl State {
         self.render_prompt(out, width)
     }
 
+    /// Draws an item at the current position, cut off at the right edge.
+    /// The parts matching the terms are colored, and the whole line is reversed if it is selected.
     fn render_item(
         &self,
         out: &mut impl Write,
@@ -189,6 +197,8 @@ impl State {
         queue!(out, ResetColor, SetAttribute(Attribute::Reset))
     }
 
+    /// Draws the query, and the number of matches at the right edge.
+    /// Leaves the cursor of the terminal behind the query.
     fn render_prompt(&self, out: &mut impl Write, width: usize) -> io::Result<()> {
         // Leave a column for the cursor and show the end of a query that is too long
         let mut rest = width.saturating_sub(PROMPT.len() + 1);
