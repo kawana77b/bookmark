@@ -163,13 +163,13 @@ impl State {
         if selected {
             queue!(out, SetAttribute(Attribute::Reverse))?;
         }
-        let mut used = 0;
+        let mut rest = width;
         let mut marked = false;
         for (i, &c) in item.iter().enumerate() {
-            used += c.width().unwrap_or(0);
-            if used > width {
+            let Some(r) = rest.checked_sub(c.width().unwrap_or(0)) else {
                 break;
-            }
+            };
+            rest = r;
             let mark = marks.get(i).copied().unwrap_or(false);
             if mark != marked {
                 let color = if mark { Color::Cyan } else { Color::Reset };
@@ -177,6 +177,14 @@ impl State {
                 marked = mark;
             }
             queue!(out, Print(c))?;
+        }
+        if selected {
+            // Extend the highlighted line to the right edge, without the color of a match at the end
+            queue!(
+                out,
+                SetForegroundColor(Color::Reset),
+                Print(" ".repeat(rest))
+            )?;
         }
         queue!(out, ResetColor, SetAttribute(Attribute::Reset))
     }
@@ -284,6 +292,11 @@ mod tests {
         lines
     }
 
+    /// The selected line is filled with spaces up to the right edge.
+    fn pad(line: &str, width: usize) -> String {
+        format!("{line:width$}")
+    }
+
     #[test]
     fn filters_by_all_terms_ignoring_case() {
         for (query, want) in [
@@ -374,21 +387,40 @@ mod tests {
     #[test]
     fn renders_the_visible_lines() {
         let mut s = state(&["/a", "/b", "/c"]);
-        assert_eq!(render(&mut s, 20, 3), ["/a", "/b", "", "3/3", "QUERY> "]);
+        assert_eq!(
+            render(&mut s, 20, 3),
+            [&pad("/a", 20), "/b", "", "3/3", "QUERY> "]
+        );
 
         press(&mut s, KeyCode::Up);
-        assert_eq!(render(&mut s, 20, 3)[..2], ["/b", "/c"]);
+        assert_eq!(render(&mut s, 20, 3)[..2], ["/b", &pad("/c", 20)]);
         press(&mut s, KeyCode::Up);
-        assert_eq!(render(&mut s, 20, 3)[..2], ["/b", "/c"]);
+        assert_eq!(render(&mut s, 20, 3)[..2], [&pad("/b", 20), "/c"]);
 
         type_query(&mut s, "a");
-        assert_eq!(render(&mut s, 20, 3), ["/a", "", "", "1/3", "QUERY> a"]);
+        assert_eq!(
+            render(&mut s, 20, 3),
+            [&pad("/a", 20), "", "", "1/3", "QUERY> a"]
+        );
+    }
+
+    #[test]
+    fn match_color_does_not_reach_the_right_edge() {
+        let mut s = state(&["/a"]);
+        type_query(&mut s, "a");
+        let mut out = Vec::new();
+        s.render(&mut out, 5, 2).unwrap();
+        let out = String::from_utf8(out).unwrap();
+        assert!(out.contains("a\x1b[39m   \x1b[0m"), "{out:?}");
     }
 
     #[test]
     fn fits_the_width() {
         let mut s = state(&["/日本語", "/\x1b[2J\n"]);
-        assert_eq!(render(&mut s, 6, 3)[..2], ["/日本", "/\u{fffd}[2J\u{fffd}"]);
+        assert_eq!(
+            render(&mut s, 6, 3)[..2],
+            ["/日本 ", "/\u{fffd}[2J\u{fffd}"]
+        );
 
         type_query(&mut s, "日本語");
         // The query is limited to its end, and there is no room for the count
