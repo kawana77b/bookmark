@@ -20,6 +20,7 @@ impl DirectoryRepository {
         let mut stmt = self
             .conn
             .prepare("SELECT id, path FROM directories ORDER BY length(CAST(path AS BLOB)), id")?;
+
         let rows = stmt.query_map([], from_row)?;
         rows.collect()
     }
@@ -41,6 +42,7 @@ impl DirectoryRepository {
              VALUES (?1, strftime('%Y-%m-%d %H:%M:%f+00:00', 'now'))",
             [ValueRef::Text(&path_to_bytes(path))],
         )?;
+
         Ok(())
     }
 
@@ -54,6 +56,7 @@ impl DirectoryRepository {
         for dir in dirs {
             delete(&tx, dir)?;
         }
+
         tx.commit()
     }
 }
@@ -67,6 +70,7 @@ fn from_row(row: &Row) -> Result<Directory> {
 
 fn delete(conn: &Connection, dir: &Directory) -> Result<()> {
     conn.execute("DELETE FROM directories WHERE id = ?1", [dir.id])?;
+
     Ok(())
 }
 
@@ -80,6 +84,7 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let db_path = tmp.path().join("data.db");
         database::initialize(&db_path).unwrap();
+
         let repo = DirectoryRepository::new(database::open(&db_path).unwrap());
         for p in paths {
             repo.add(Path::new(p)).unwrap();

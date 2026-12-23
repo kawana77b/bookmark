@@ -15,9 +15,11 @@ impl Terminal {
     pub fn enter() -> io::Result<Self> {
         restore_on_panic();
         terminal::enable_raw_mode()?;
+
         // From here on, the terminal is restored even if an error occurs
         let terminal = Self;
         execute!(io::stderr(), EnterAlternateScreen)?;
+
         Ok(terminal)
     }
 }

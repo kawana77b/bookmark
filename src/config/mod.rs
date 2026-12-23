@@ -9,6 +9,7 @@ const DB_NAME: &str = "data.db";
 /// Returns the fixed absolute path of the database.
 pub fn db_path() -> Result<PathBuf> {
     let dir = cache_dir().map_err(|e| format!("cannot determine the database location: {e}"))?;
+
     Ok(dir.join(APP_NAME).join(DB_NAME))
 }
 

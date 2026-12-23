@@ -64,6 +64,7 @@ impl State {
         // AltGr is reported as Ctrl+Alt on Windows and is used to type ordinary characters
         let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
         let alt = key.modifiers.contains(KeyModifiers::ALT);
+
         match key.code {
             KeyCode::Esc => return Action::Cancel,
             KeyCode::Enter => return self.select(),
@@ -134,6 +135,7 @@ impl State {
     /// Draws the prompt on the first line and the list below it.
     pub fn render(&mut self, out: &mut impl Write, width: usize, height: usize) -> io::Result<()> {
         let rows = list_height(height);
+
         // Scroll only as far as needed to show the highlighted line
         self.offset = self
             .offset
@@ -147,6 +149,7 @@ impl State {
                 MoveTo(0, to_u16(row + 1)),
                 Clear(ClearType::CurrentLine)
             )?;
+
             let position = self.offset + row;
             if let Some(&index) = self.matches.get(position) {
                 self.render_item(out, index, &terms, position == self.cursor, width)?;
@@ -171,6 +174,7 @@ impl State {
         if selected {
             queue!(out, SetAttribute(Attribute::Reverse))?;
         }
+
         let mut rest = width;
         let mut marked = false;
         for (i, &c) in item.iter().enumerate() {
@@ -178,14 +182,17 @@ impl State {
                 break;
             };
             rest = r;
+
             let mark = marks.get(i).copied().unwrap_or(false);
             if mark != marked {
                 let color = if mark { Color::Cyan } else { Color::Reset };
                 queue!(out, SetForegroundColor(color))?;
                 marked = mark;
             }
+
             queue!(out, Print(c))?;
         }
+
         if selected {
             // Extend the highlighted line to the right edge, without the color of a match at the end
             queue!(
@@ -194,6 +201,7 @@ impl State {
                 Print(" ".repeat(rest))
             )?;
         }
+
         queue!(out, ResetColor, SetAttribute(Attribute::Reset))
     }
 
@@ -211,11 +219,13 @@ impl State {
         }
 
         queue!(out, MoveTo(0, 0), Clear(ClearType::CurrentLine))?;
+
         // Omit the number of matches if there is no room for it
         let count = format!("{}/{}", self.matches.len(), self.items.len());
         if rest > count.len() {
             queue!(out, MoveTo(to_u16(width - count.len()), 0), Print(count))?;
         }
+
         // The prompt is printed last to leave the cursor behind the query
         queue!(
             out,
@@ -255,6 +265,7 @@ fn highlight(item: &[char], terms: &[Vec<char>]) -> Option<Vec<bool>> {
                 found = true;
             }
         }
+
         if !found {
             return None;
         }
@@ -289,8 +300,10 @@ mod tests {
     /// Returns the frame without the escape sequences, one string for each `MoveTo`.
     fn render(state: &mut State, width: usize, height: usize) -> Vec<String> {
         let mut out = Vec::new();
+
         state.render(&mut out, width, height).unwrap();
         let out = String::from_utf8(out).unwrap();
+
         let mut lines = Vec::new();
         for part in out.split('\x1b').skip(1) {
             let end = part.find(|c: char| c.is_ascii_alphabetic()).unwrap();
