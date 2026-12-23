@@ -168,9 +168,30 @@ fn requires_initialization() {
 }
 
 #[test]
+fn completion() {
+    // The script does not depend on the database
+    let env = Env::new();
+    for (shell, want) in [
+        ("bash", "complete -F _bookmark"),
+        ("fish", "complete -c bookmark"),
+        ("powershell", "Register-ArgumentCompleter"),
+    ] {
+        let out = env.run(&["completion", shell]);
+        assert_eq!((out.stderr.as_str(), out.code), ("", 0), "{shell}");
+        assert!(out.stdout.contains(want), "{shell}");
+    }
+}
+
+#[test]
 fn usage() {
     let env = Env::new();
-    for args in [&["init"][..], &["init", "zsh"], &["unknown"]] {
+    for args in [
+        &["init"][..],
+        &["init", "zsh"],
+        &["completion"],
+        &["completion", "zsh"],
+        &["unknown"],
+    ] {
         let out = env.run(args);
         assert_eq!((out.stdout.as_str(), out.code), ("", 1), "{args:?}");
     }

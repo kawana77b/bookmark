@@ -34,6 +34,8 @@ struct Cli {
 enum Command {
     /// Bookmark the current working directory
     Add,
+    /// Outputs a completion script for the argument shell
+    Completion { shell: Shell },
     /// Find bookmarked directories
     Get,
     /// Outputs a script according to the argument shell and makes this application usable
@@ -77,6 +79,7 @@ fn run(command: Option<Command>) -> Result<()> {
     match command {
         None => Ok(Cli::command().print_help()?),
         Some(Command::Add) => cmd::add::run(),
+        Some(Command::Completion { shell }) => cmd::completion::run(shell, Cli::command()),
         Some(Command::Get) => cmd::get::run(),
         Some(Command::Init { shell, profile }) => cmd::init::run(shell, profile),
         Some(Command::Refresh) => cmd::refresh::run(),
