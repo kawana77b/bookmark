@@ -142,10 +142,12 @@ impl State {
     pub fn render(&mut self, out: &mut impl Write, width: usize, height: usize) -> io::Result<()> {
         let rows = list_height(height);
 
-        // Scroll only as far as needed to show the highlighted line
+        // Scroll only as far as needed to show the highlighted line,
+        // and leave no blank lines at the bottom when the terminal has been enlarged
         self.offset = self
             .offset
             .min(self.cursor)
+            .min(self.matches.len().saturating_sub(rows))
             .max((self.cursor + 1).saturating_sub(rows));
 
         let terms = terms(&self.query);
@@ -495,6 +497,15 @@ mod tests {
         s.render_item(&mut out, 0, &terms("a"), true, 5).unwrap();
         let out = String::from_utf8(out).unwrap();
         assert!(out.ends_with("a\x1b[39m   \x1b[0m"), "{out:?}");
+    }
+
+    #[test]
+    fn fills_the_enlarged_terminal() {
+        let mut s = state(&["/a", "/b", "/c"]);
+        press(&mut s, KeyCode::Up);
+        assert_eq!(render(&mut s, 5, 2)[..1], ["/c   "]);
+        assert_eq!(render(&mut s, 5, 3)[..2], ["/b", "/c   "]);
+        assert_eq!(render(&mut s, 5, 5)[..4], ["/a", "/b", "/c   ", ""]);
     }
 
     #[test]
