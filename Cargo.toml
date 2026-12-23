@@ -16,6 +16,8 @@ clap_complete = "4.6.12"
 crossterm = { version = "0.29.0", default-features = false, features = ["events", "windows"] }
 owo-colors = "4.4.2"
 rusqlite = { version = "0.44.0", default-features = false, features = ["bundled"] }
+serde = { version = "1.0.228", features = ["derive"] }
+toml = { version = "1.0.0", default-features = false, features = ["parse", "serde", "std"] }
 unicode-width = "0.2.2"
 
 [dev-dependencies]

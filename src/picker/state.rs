@@ -3,9 +3,13 @@ use std::io::{self, Write};
 use crossterm::cursor::MoveTo;
 use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use crossterm::queue;
-use crossterm::style::{Attribute, Color, Print, ResetColor, SetAttribute, SetForegroundColor};
+use crossterm::style::{
+    Attribute, Color, Print, SetAttribute, SetBackgroundColor, SetForegroundColor,
+};
 use crossterm::terminal::{Clear, ClearType};
 use unicode_width::UnicodeWidthChar;
+
+use super::style::{Selected, Style};
 
 const PROMPT: &str = "QUERY> ";
 
@@ -26,6 +30,7 @@ pub struct State {
     cursor: usize,
     /// Position of the first visible line in `matches`
     offset: usize,
+    style: Style,
 }
 
 /// Returns the number of lines left for the list below the prompt.
@@ -34,7 +39,7 @@ pub fn list_height(height: usize) -> usize {
 }
 
 impl State {
-    pub fn new(items: &[String]) -> Self {
+    pub fn new(items: &[String], style: Style) -> Self {
         Self {
             // Control characters would break the screen
             items: items
@@ -49,6 +54,7 @@ impl State {
             matches: (0..items.len()).collect(),
             cursor: 0,
             offset: 0,
+            style,
         }
     }
 
@@ -159,7 +165,7 @@ impl State {
     }
 
     /// Draws an item at the current position, cut off at the right edge.
-    /// The parts matching the terms are colored, and the whole line is reversed if it is selected.
+    /// The parts matching the terms are colored, and the whole line is highlighted if it is selected.
     fn render_item(
         &self,
         out: &mut impl Write,
@@ -171,8 +177,16 @@ impl State {
         let item = &self.items[index];
         let marks = highlight(item, terms).unwrap_or_default();
 
+        // The color of the characters that do not match
+        let mut base = Color::Reset;
         if selected {
-            queue!(out, SetAttribute(Attribute::Reverse))?;
+            match self.style.selected {
+                Selected::Reverse => queue!(out, SetAttribute(Attribute::Reverse))?,
+                Selected::Colors { fg, bg } => {
+                    queue!(out, SetForegroundColor(fg), SetBackgroundColor(bg))?;
+                    base = fg;
+                }
+            }
         }
 
         let mut rest = width;
@@ -185,8 +199,7 @@ impl State {
 
             let mark = marks.get(i).copied().unwrap_or(false);
             if mark != marked {
-                let color = if mark { Color::Cyan } else { Color::Reset };
-                queue!(out, SetForegroundColor(color))?;
+                self.set_match_color(out, mark, base)?;
                 marked = mark;
             }
 
@@ -195,14 +208,21 @@ impl State {
 
         if selected {
             // Extend the highlighted line to the right edge, without the color of a match at the end
-            queue!(
-                out,
-                SetForegroundColor(Color::Reset),
-                Print(" ".repeat(rest))
-            )?;
+            if marked {
+                self.set_match_color(out, false, base)?;
+            }
+            queue!(out, Print(" ".repeat(rest)))?;
         }
+        queue!(out, SetAttribute(Attribute::Reset))
+    }
 
-        queue!(out, ResetColor, SetAttribute(Attribute::Reset))
+    /// Switches to the color of the matching parts, or back to the base color.
+    fn set_match_color(&self, out: &mut impl Write, mark: bool, base: Color) -> io::Result<()> {
+        // Without colors, even an empty color sequence would cancel the reversed line
+        let Some(color) = self.style.match_color else {
+            return Ok(());
+        };
+        queue!(out, SetForegroundColor(if mark { color } else { base }))
     }
 
     /// Draws the query, and the number of matches at the right edge.
@@ -276,11 +296,17 @@ fn highlight(item: &[char], terms: &[Vec<char>]) -> Option<Vec<bool>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::config::{PickerSettings, Settings};
 
     const PAGE: usize = 2;
 
     fn state(items: &[&str]) -> State {
-        State::new(&items.iter().map(|s| s.to_string()).collect::<Vec<_>>())
+        state_with(items, Style::with_color(&PickerSettings::default()))
+    }
+
+    fn state_with(items: &[&str], style: Style) -> State {
+        let items: Vec<_> = items.iter().map(|s| s.to_string()).collect();
+        State::new(&items, style)
     }
 
     fn press(state: &mut State, code: KeyCode) -> Action {
@@ -427,14 +453,48 @@ mod tests {
         );
     }
 
+    /// Returns the sequences drawing the selected line "/ab" when "a" is typed.
+    fn selected_line(style: Style) -> String {
+        let s = state_with(&["/ab"], style);
+        let mut out = Vec::new();
+        s.render_item(&mut out, 0, &terms("a"), true, 5).unwrap();
+        String::from_utf8(out).unwrap()
+    }
+
+    fn style(config: &str) -> Style {
+        let settings: Settings = toml::from_str(config).unwrap();
+        Style::with_color(&settings.picker)
+    }
+
+    #[test]
+    fn colors_of_the_selected_line() {
+        for (config, want) in [
+            ("", "\x1b[7m/\x1b[38;5;14ma\x1b[39mb  \x1b[0m"),
+            (
+                "picker.match = 1",
+                "\x1b[7m/\x1b[38;5;1ma\x1b[39mb  \x1b[0m",
+            ),
+            (
+                "picker = { match = 1, selected_fg = 2, selected_bg = '#010203' }",
+                "\x1b[38;5;2m\x1b[48;2;1;2;3m/\x1b[38;5;1ma\x1b[38;5;2mb  \x1b[0m",
+            ),
+            (
+                "picker.selected_bg = 3",
+                "\x1b[39m\x1b[48;5;3m/\x1b[38;5;14ma\x1b[39mb  \x1b[0m",
+            ),
+        ] {
+            assert_eq!(selected_line(style(config)), want, "{config}");
+        }
+        assert_eq!(selected_line(Style::without_color()), "\x1b[7m/ab  \x1b[0m");
+    }
+
     #[test]
     fn match_color_does_not_reach_the_right_edge() {
-        let mut s = state(&["/a"]);
-        type_query(&mut s, "a");
         let mut out = Vec::new();
-        s.render(&mut out, 5, 2).unwrap();
+        let s = state(&["/a"]);
+        s.render_item(&mut out, 0, &terms("a"), true, 5).unwrap();
         let out = String::from_utf8(out).unwrap();
-        assert!(out.contains("a\x1b[39m   \x1b[0m"), "{out:?}");
+        assert!(out.ends_with("a\x1b[39m   \x1b[0m"), "{out:?}");
     }
 
     #[test]

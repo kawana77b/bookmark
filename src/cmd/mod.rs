@@ -32,7 +32,7 @@ fn choose_directory(repo: &DirectoryRepository) -> Result<Option<Directory>> {
     }
 
     let paths: Vec<_> = dirs.iter().map(|d| d.path.display().to_string()).collect();
-    let index = picker::select(&paths)?;
+    let index = picker::select(&paths, &config::load().picker)?;
 
     Ok(index.map(|i| dirs[i].clone()))
 }

@@ -21,6 +21,7 @@ const CTRL_C: &str = "\x03";
 const DOWN: &str = "\x1b[B";
 
 // Output indicating that the list is shown or closed
+const OPENED: &str = "\x1b[?1049h";
 const PROMPT: &str = "QUERY> ";
 const CLOSED: &str = "\x1b[?1049l";
 
@@ -32,6 +33,8 @@ struct Env {
 struct Output {
     stdout: String,
     stderr: String,
+    /// Everything drawn while the list was shown
+    list: String,
     code: i32,
 }
 
@@ -61,6 +64,8 @@ impl Env {
             .env("PWD", dir)
             .env("HOME", &self.root)
             .env("XDG_CACHE_HOME", self.root.join("cache"))
+            .env("XDG_CONFIG_HOME", self.root.join("config"))
+            .env_remove("NO_COLOR")
             .env("TERM", "xterm");
         cmd
     }
@@ -92,6 +97,7 @@ fn output(mut cmd: Command) -> Output {
     Output {
         stdout: String::from_utf8(out.stdout).unwrap(),
         stderr: String::from_utf8(out.stderr).unwrap(),
+        list: String::new(),
         code: out.status.code().unwrap(),
     }
 }
@@ -151,10 +157,13 @@ fn interact(mut cmd: Command, steps: &[(&str, &str)]) -> Output {
         screen += &rest;
     }
 
+    // The remaining output is printed before the list is shown or after it is closed
+    let (before, rest) = screen.split_once(OPENED).unwrap();
+    let (list, after) = rest.split_once(CLOSED).unwrap();
     Output {
         stdout: String::from_utf8(out.stdout).unwrap(),
-        // Errors are printed after the list is closed
-        stderr: screen.rsplit_once(CLOSED).unwrap().1.replace("\r\n", "\n"),
+        stderr: format!("{before}{after}").replace("\r\n", "\n"),
+        list: list.into(),
         code: out.status.code().unwrap(),
     }
 }
@@ -233,6 +242,38 @@ fn get_without_selection() {
     let out = env.run(&["get"]);
     assert!(out.stderr.contains("an interactive terminal is required"));
     assert_eq!((out.stdout.as_str(), out.code), ("", 1));
+}
+
+#[test]
+fn colors_from_config() {
+    let env = Env::initialized();
+    let dir = env.mkdir("a");
+    env.add(&dir);
+    let config = env.root.join("config/bookmark/config.toml");
+    fs::create_dir_all(config.parent().unwrap()).unwrap();
+
+    fs::write(&config, "[picker]\nselected_bg = 208\n").unwrap();
+    let out = env.get(ENTER);
+    assert!(out.list.contains("\x1b[48;5;208m"), "{:?}", out.list);
+    assert_eq!(out.stderr, "");
+
+    let mut cmd = env.command(&["get"], &env.root);
+    cmd.env("NO_COLOR", "1");
+    let out = interact(cmd, &[(PROMPT, ENTER)]);
+    assert!(out.list.contains("\x1b[7m/"), "{:?}", out.list);
+    assert!(!out.list.contains("208"), "{:?}", out.list);
+
+    // A mistake is reported, but a directory can still be selected
+    fs::write(&config, "[picker]\nselected_bg = 'pink'\n").unwrap();
+    let out = env.get(ENTER);
+    assert!(
+        out.stderr
+            .starts_with("Warning: the config file is ignored: ")
+    );
+    assert!(out.stderr.contains("line 2"), "{}", out.stderr);
+    assert!(out.list.contains("\x1b[7m/"), "{:?}", out.list);
+    assert_eq!(out.stdout, format!("{}\n", dir.display()));
+    assert_eq!(out.code, 0);
 }
 
 #[test]

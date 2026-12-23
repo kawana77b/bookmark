@@ -111,6 +111,31 @@ Invoke-Expression (& {
 })
 ```
 
+## Configuration
+
+The colors of the list can be changed in `config.toml`. This file is optional and is not created automatically.  
+Create it in the `bookmark` directory at the following location:
+
+- `%AppData%` (Windows)
+- `$XDG_CONFIG_HOME` or `$HOME/.config` (Linux)
+
+```toml
+[picker]
+match = "bright-cyan"   # parts matching the input
+selected_fg = "black"   # text of the selected line
+selected_bg = "#ffcc00" # background of the selected line
+```
+
+Every item can be omitted. If neither `selected_fg` nor `selected_bg` is given, the colors of the terminal are reversed.
+
+A color is one of the following:
+
+- A name: `black`, `red`, `green`, `yellow`, `blue`, `magenta`, `cyan`, `white`, or one of them with `bright-`, e.g. `bright-red`
+- A number from `0` to `255`
+- `"#rrggbb"`
+
+If there is a mistake in the file, a warning is shown and the default colors are used. No colors are used if `NO_COLOR` is set.
+
 ## Database
 
 This tool uses a SQLite database. The database is created in the `bookmark` directory at the following location:
